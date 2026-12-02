@@ -1,7 +1,16 @@
+<!--
+ * @Author: Sicen Liu
+ * @Date: 2026-05-11 17:44:01
+ * @LastEditTime: 2026-12-02 17:04:31
+ * @FilePath: /liusicen/mygithub/UniDBind/README.md
+ * @Description: 
+ * 
+ * Copyright (c) 2026 by ${liusicen_cs@outlook.com}, All Rights Reserved. 
+-->
 
 # UniDBind
 
-**Unified sequence-based prediction of DNA-binding across structured and disordered proteins**
+**“Unified sequence-based prediction of DNA-binding across structured and disordered proteins”**
 
 ## Introduction
 
@@ -17,9 +26,35 @@ conda env create -f environment.yml
 
 ## Datasets
 
-Detailed dataset information, including raw data, data processing guidelines, and benchmark collections, are available on our official webserver:
+The [`datasets/`](datasets/) directory contains the training, validation, and test splits for two annotation tracks.
 
-[http://bliulab.net/UniDBind/](http://bliulab.net/UniDBind/)
+| Directory | Protein identifiers | Per-residue labels |
+| --- | --- | --- |
+| [`structure_annotated_datasets/`](datasets/structure_annotated_datasets/) | UniProt IDs with annotation evidence traceable through BioLiP | `0` non-binding, `1` DNA-binding, `2` binds a non-DNA ligand |
+| [`disorder_annoted_datasets/`](datasets/disorder_annoted_datasets/) | DisProt IDs | `0` non-disordered, `1` disordered and DNA-binding, `2` disordered and binds a non-DNA ligand, `3` disordered with a non-binding function, `4` disordered with no function annotation |
+
+Each record has three lines: a header beginning with `>` and the protein ID, the amino acid sequence, and a label string with one digit per residue. UniDBind treats only label `1` as positive for DNA binding in both tracks. See the [dataset notes](datasets/readme.txt) for the annotation definitions and the [UniDBind web server](http://bliulab.net/UniDBind/) for additional dataset information.
+
+## Data Preprocessing
+
+The bundled splits are RTF documents. Export each split as plain text, preserving the three-line records and keeping each sequence and label string on a single line. Use the following layout for batch feature extraction and training. The directory and file spellings match the paths expected by the scripts.
+
+```text
+<data_root>/
+├── Structure_annotated proteins/
+│   └── sturcture_annotated_{train,validation,test}.txt
+└── Disorder_annotatred proteins/
+    └── disorder_annotated_{train,validation,test}.txt
+```
+
+| Feature | Preparation |
+| --- | --- |
+| ESM-2 embeddings | Run `preprocess_folder/precompute_esm2_embeddings.py` to export 1280-dimensional vectors per residue. Set `--esm2_root` to the output directory. |
+| Evolutionary scores | Run `preprocess_folder/gen_pssm.py` to generate PSI-BLAST PSSMs or reproduce the reference BLOSUM62 scores. Set `--pssm_root` to the output directory. |
+| Physicochemical descriptors | UniDBind computes seven descriptors per residue when loading sequences. |
+| Secondary structure and solvent-accessible surface area | When structure files are available, run `preprocess_folder/precompute_ss_sasa_from_pdb.py` with `mkdssp`. Pass the output directories to `--ss_root` and `--sasa_root`. |
+
+Set `--data_root` in the training and evaluation scripts to the plain-text dataset root. See the [preprocessing guide](preprocess_folder/readme.md) for commands, model settings, long-sequence handling, and feature formats.
 
 ## Model Usage
 
@@ -40,10 +75,6 @@ To evaluate the trained model on test datasets, run the evaluation script as fol
 ```bash
 bash scripts/run_evaluate_hybrid.sh
 ```
-
-## Feature Preparation
-
-UniDBind utilizes multiple sequence-derived features for model prediction, including **PSSM, physicochemical , and ESM2** embedding features. All feature extraction procedures are integrated into the project pipeline.
 
 ## Contact
 
